@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fresh vs. Rotten Fruit Classifier</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load TensorFlow.js and Teachable Machine Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    
+    <!-- Load Firebase (Required for Canvas Environment) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- Firebase Setup ---
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        if (Object.keys(firebaseConfig).length > 0) {
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const auth = getAuth(app);
+            
+            // Sign in with custom token or anonymously
+            window.authReady = (async () => {
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    console.log("Firebase Auth successful. User ID:", auth.currentUser?.uid);
+                    // Store a placeholder document to ensure firestore is accessible
+                    const userId = auth.currentUser?.uid || 'anonymous';
+                    const docRef = doc(db, `artifacts/${appId}/users/${userId}/config/session`);
+                    await setDoc(docRef, { lastAccess: new Date().toISOString() }, { merge: true });
+                } catch (error) {
+                    console.error("Firebase Auth or Init failed:", error);
+                }
+            })();
+        } else {
+            console.warn("Firebase configuration not found. Skipping database initialization.");
+        }
+    </script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container-card {
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .loading-animation {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen flex items-center justify-center">
+
+    <div class="container-card w-full max-w-xl bg-white p-6 sm:p-10 rounded-xl">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">
+           🌾শস্যের গুনাগুন নির্ণয়
+
+        </h1>
+        <p class="text-center text-gray-500 mb-8">
+           নীচে একটি ছবি আপলোড করুন — আপনার Teachable Machine মডেল ব্যবহার করে ছবিটি ‘Fresh’ বা ‘Rotten’ হিসেবে শ্রেণিবদ্ধ করা হবে।
+        </p>
+
+        <!-- Model Status & Loading -->
+        <div id="status" class="text-center text-sm font-medium p-3 rounded-lg bg-indigo-100 text-indigo-700 mb-6 transition duration-300">
+            Initializing model...
+        </div>
+
+        <!-- File Upload Area -->
+        <div class="mb-8">
+            <label for="fileInput" class="block text-sm font-medium text-gray-700 mb-2">Select Image to Classify</label>
+            <input type="file" id="fileInput" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+        </div>
+
+        <div class="flex flex-col items-center">
+            <!-- Image Preview -->
+            <div id="image-container" class="w-full h-64 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center overflow-hidden mb-6 bg-gray-50">
+                <img id="image-preview" src="" alt="Image Preview" class="max-h-full max-w-full object-contain hidden" />
+                <span id="placeholder-text" class="text-gray-400">Your image preview will appear here.</span>
+            </div>
+
+            <!-- Prediction Result -->
+            <div id="prediction-result" class="w-full p-4 rounded-lg text-center font-bold text-lg bg-gray-100 hidden">
+                <!-- Result will be inserted here -->
+            </div>
+            
+            <div id="loader" class="loading-animation mt-4 hidden"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // Teachable Machine model parameters
+        const modelURL = "./tm-my-image-model/model.json";
+        const metadataURL = "./tm-my-image-model/metadata.json";
+        // The image size is defined in your metadata.json, which is 224x224
+        const maxImageSize = 224;
+
+        let model, maxPredictions;
+
+        // DOM elements
+        const statusElement = document.getElementById('status');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('image-preview');
+        const placeholderText = document.getElementById('placeholder-text');
+        const resultElement = document.getElementById('prediction-result');
+        const loaderElement = document.getElementById('loader');
+
+        // Utility function to show and hide loader
+        function toggleLoading(isLoading) {
+            if (isLoading) {
+                loaderElement.classList.remove('hidden');
+                statusElement.textContent = "Processing image...";
+            } else {
+                loaderElement.classList.add('hidden');
+            }
+        }
+
+        // --- 1. Model Initialization ---
+        async function init() {
+            try {
+                // Wait for Firebase auth to complete if it exists, otherwise proceed immediately
+                if (window.authReady) {
+                    await window.authReady;
+                }
+                
+                statusElement.textContent = "Loading model, please wait...";
+                
+                // The Teachable Machine Image class is exposed by the script tag
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+
+                statusElement.textContent = `Model loaded successfully! Ready to classify ${maxPredictions} categories.`;
+                statusElement.classList.remove('bg-indigo-100', 'text-indigo-700');
+                statusElement.classList.add('bg-green-100', 'text-green-700');
+
+                // Enable the file input once the model is ready
+                fileInput.disabled = false;
+
+            } catch (e) {
+                console.error("Error loading the model:", e);
+                statusElement.textContent = `Error loading model: ${e.message}. Check your uploaded files.`;
+                statusElement.classList.remove('bg-indigo-100', 'text-indigo-700');
+                statusElement.classList.add('bg-red-100', 'text-red-700');
+            }
+        }
+
+        // --- 2. Prediction Function ---
+        async function predict(imageElement) {
+            if (!model) {
+                console.error("Model not initialized.");
+                statusElement.textContent = "Error: Model not ready.";
+                return;
+            }
+
+            toggleLoading(true);
+            resultElement.classList.add('hidden');
+            resultElement.textContent = '';
+            
+            try {
+                // Get the prediction from the model
+                const prediction = await model.predict(imageElement, false);
+                
+                // Find the top prediction
+                let maxProbability = 0;
+                let topClass = '';
+
+                prediction.forEach(p => {
+                    if (p.probability > maxProbability) {
+                        maxProbability = p.probability;
+                        topClass = p.className;
+                    }
+                });
+
+                const probabilityPercent = (maxProbability * 100).toFixed(2);
+                let resultText = '';
+                let bgColor = 'bg-gray-100';
+
+                if (topClass === 'Fresh') {
+                    resultText = `✅ Fresh: ${probabilityPercent}% Confidence`;
+                    bgColor = 'bg-green-100 text-green-700';
+                } else if (topClass === 'Rotten') {
+                    resultText = `❌ Rotten: ${probabilityPercent}% Confidence`;
+                    bgColor = 'bg-red-100 text-red-700';
+                } else {
+                    resultText = `❓ Unrecognized Class: ${topClass} (${probabilityPercent}%)`;
+                    bgColor = 'bg-yellow-100 text-yellow-700';
+                }
+                
+                resultElement.textContent = resultText;
+                // Update styling
+                resultElement.className = `w-full p-4 rounded-lg text-center font-bold text-lg ${bgColor}`;
+                resultElement.classList.remove('hidden');
+                
+                statusElement.textContent = "Prediction complete.";
+                
+            } catch (e) {
+                console.error("Prediction failed:", e);
+                resultElement.textContent = "Error during prediction.";
+                resultElement.className = 'w-full p-4 rounded-lg text-center font-bold text-lg bg-red-100 text-red-700';
+                resultElement.classList.remove('hidden');
+            } finally {
+                toggleLoading(false);
+            }
+        }
+
+        // --- 3. Event Listener for File Input ---
+        fileInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // 1. Show image preview
+                    imagePreview.src = e.target.result;
+                    imagePreview.classList.remove('hidden');
+                    placeholderText.classList.add('hidden');
+                    
+                    // 2. Start prediction when the image is fully loaded in the DOM
+                    imagePreview.onload = () => {
+                        predict(imagePreview);
+                    };
+                    
+                    // Reset onload in case the prediction finishes before the image is fully loaded
+                    // (This is usually not needed for local files but good practice)
+                    if (imagePreview.complete) {
+                        predict(imagePreview);
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Initialize the model when the window loads
+        window.onload = init;
+    </script>
+
+</body>
+</html>

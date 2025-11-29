@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HarvestGuard - Save Your Yield</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-green': '#10B981',
+                        'secondary-black': '#000000',
+                        'dark-bg': '#1F2937',
+                        'light-bg': '#F9FAFB',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-image: url('https://iili.io/fCixBII.jpg') }
+        .clickbait-headline { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -0.05em; }
+        @keyframes clickArrowBounce { 0%,100% {transform:translateX(0);} 50% {transform:translateX(5px);} }
+        .animated-button-arrow { display:inline-block; animation:clickArrowBounce 1s infinite; }
+        @keyframes fadeInUpBlur {0%{opacity:0;transform:translateY(20px);filter:blur(8px);}100%{opacity:1;transform:translateY(0);filter:blur(0);}}
+        .animated-paragraph{animation:fadeInUpBlur 1s ease-out forwards;animation-delay:1s;opacity:0;}
+        .carousel-image{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 0.5s ease-in-out;}
+        .carousel-image.active{opacity:1;}
+    </style>
+</head>
+<body class="font-sans bg-light-bg text-dark-bg min-h-screen">
+
+    <!-- Navigation -->
+    <header class="w-full bg-light text-white shadow-md">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <img src="https://iili.io/fnqIsAF.jpg" class="w-10 h-10 object-contain" alt="HarvestGuard Logo">
+                <span class="ml-2 text-xl font-extrabold text-primary-white tracking-tight">HarvestGuard</span>
+            </div>
+            <div class="flex items-center space-x-2 text-sm font-medium">
+                <a href="#" id="en-btn" class="text-gray-600 hover:text-primary-green transition border-r border-gray-300 pr-2">EN</a>
+                <a href="#" id="bn-btn" class="text-gray-600 hover:text-primary-green transition">BN</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <main class="text-center pt-20 pb-16 px-4">
+        <p id="headline" class="mt-6 text-2xl md:text-3xl font-extrabold text-white max-w-4xl mx-auto">
+            Your Harvest Is Rotting Faster Than You Think — One Tap Can Save It!
+        </p>
+        <p id="subheading" class="mt-6 text-lg md:text-xl text-white max-w-3xl mx-auto">
+            HarvestGuard helps reduce food loss, improve storage decisions, and safeguard seasonal harvests.
+        </p>
+
+        <a href="loginpage.html" target="_blank" class="mt-10 inline-block">
+            <button class="bg-green-400/80 hover:bg-green-300 text-white px-7 py-3 
+                text-lg font-semibold rounded-xl shadow-md hover:shadow-lg
+                transition-all duration-300 transform hover:scale-105 active:scale-95
+                focus:outline-none focus:ring-2 focus:ring-green-200 
+                flex items-center space-x-2 mx-auto">
+                <span>Get Started</span>
+                <span class="animated-button-arrow ml-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                    </svg>
+                </span>
+            </button>
+        </a>
+    </main>
+
+    <!-- Mobile Phone Animation Section -->
+    <section class="py-16 bg-stone-200 overflow-hidden">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-xl md:text-2xl font-bold text-gray-800 mb-10">Identify Threats, Before They Cost You.</h2>
+            <div class="relative w-full max-w-xs mx-auto shadow-xl rounded-[3rem] border-8 border-white transform rotate-x-3 rotate-y-3 hover:-translate-y-2 hover:scale-105 transition-all duration-500 ease-in-out">
+                <svg class="w-full h-auto text-black" viewBox="0 0 240 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="10" y="10" width="220" height="460" rx="40" ry="40" stroke="currentColor" stroke-width="5"/>
+                    <rect x="18" y="50" width="204" height="370" fill="#F0F0F0"/>
+                    <circle cx="120" cy="30" r="4" fill="currentColor"/>
+                    <rect x="100" y="25" width="40" height="5" rx="2.5" ry="2.5" fill="currentColor"/>
+                    <circle cx="120" cy="450" r="6" stroke="currentColor" stroke-width="2"/>
+                </svg>
+                <div id="image-carousel-container" class="absolute inset-x-[8%] inset-y-[10.5%] w-[84%] h-[78%] overflow-hidden rounded-3xl">
+                    <img src="https://image.pollinations.ai/prompt/drought%20stricken%20crop%20field,%20parched%20earth,%20withered%20plants,%20despair?width=400&height=800&seed=456" alt="Drought-stricken field" class="carousel-image transition-opacity duration-500">
+                    <img src="https://image.pollinations.ai/prompt/flooded%20crop%20field,%20submerged%20plants,%20waterlogged%20soil,%20damage?width=400&height=800&seed=789" alt="Flooded crops" class="carousel-image transition-opacity duration-500">
+                    <img src="https://image.pollinations.ai/prompt/crop%20field%20with%20nutrient%20deficiency,%20yellowing%20leaves,%20stunted%20growth,%20poor%20yield?width=400&height=800&seed=101" alt="Crops with nutrient deficiency" class="carousel-image transition-opacity duration-500">
+                    <div id="image-title-overlay" class="absolute inset-0 flex items-center justify-center z-10">
+                        <span class="bg-black bg-opacity-60 text-white font-extrabold text-center text-xl p-2 rounded-lg shadow-2xl transition-opacity duration-300"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+
+    <!-- Problem Section -->
+    <section class="py-12 px-4 bg-gray-800">
+        <div class="container mx-auto max-w-4xl">
+            <div class="text-lg text-gray-700 space-y-4 leading-relaxed bg-white text-left transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.01] hover:bg-purple-100 cursor-pointer transform hover:shadow-lg rounded-lg p-4">
+                <h2 id="problem-title" class="text-2xl font-bold text-gray-800 mb-6 text-secondary-red text-center">The Problem: Crop Loss in Bangladesh</h2>
+                <p id="problem-p1">In Bangladesh, farmers work hard, yet up to 35% of crops are lost annually due to pests, diseases, moisture, and poor storage.</p>
+                <p id="problem-p2">For every 10 sacks harvested, 3 are lost before reaching the market, affecting income and livelihoods.</p>
+                <p id="problem-p3">Major causes include moisture (40%), pests (30%), storage issues (20%), and diseases (10%).</p>
+                <p id="problem-p4">Many losses could be prevented with timely information and guidance on drying, pest control, and storage.</p>
+                <p id="problem-p5">Financially, farmers lose 15,000–30,000 BDT per season, and nationally, millions of tons of crops go to waste.</p>
+                <p id="problem-p6">Food insecurity rises because 1 in 3 crops never reaches consumers, impacting families and communities.</p>
+                <p id="problem-p7">HarvestGuard provides early warnings, crop monitoring, AI health scanning, and Bangla advisories.</p>
+                <p id="problem-p8">With it, farmers can reduce loss to 10–15%, protect income, and ensure a more productive harvest.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Components -->
+    <section class="py-16 md:py-20 px-4 bg-white border-t border-b border-gray-200">
+        <div class="container mx-auto max-w-4xl text-center">
+            <h2 id="advantage-title" class="text-2xl font-bold text-gray-800 mb-8">The HarvestGuard Advantage: Secure Your Future</h2>
+            <div class="space-y-6">
+                <p id="advantage-p1" class="text-base text-gray-600 leading-relaxed">
+                    Data Warning: We continuously monitor climate factors, storage conditions, and spoilage indicators using predictive analytics. Our system alerts you the moment a risk factor emerges, giving you the lead time you need to act.
+                </p>
+                <p id="advantage-p2" class="text-base text-gray-600 leading-relaxed">
+                    Action: HarvestGuard doesn't just warn you; it provides clear, step-by-step mitigation plans. From adjusting ventilation to prioritizing stock movement, our AI-driven recommendations are your toolkit for loss prevention.
+                </p>
+                <p id="advantage-p3" class="text-base text-gray-600 leading-relaxed">
+                    Save food and Money: By transforming raw, complex data into actionable warnings and precise actions, we ensure less product waste, longer shelf life, and significantly higher profit margins on every seasonal harvest.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-dark-bg text-white py-6 mt-auto">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-sm">&copy; 2025 HarvestGuard Technology. Protecting harvests globally.</p>
+        </div>
+    </footer>
+
+    <!-- Carousel Script -->
+    <script>
+        let currentImageIndex = 0;
+        let images = document.querySelectorAll('.carousel-image');
+        let totalImages = images.length;
+        let titleOverlaySpan = document.querySelector('#image-title-overlay span'); 
+        const imageTitles = [
+            "Threat 1: Severe Drought",
+            "Threat 2: Crop Flood Damage",
+            "Threat 3: Nutrient Deficiency (Fertilizer Lack)"
+        ];
+        const transitionInterval = 2500; 
+
+        function updateCarousel() {
+            images.forEach((img, index) => { img.classList.toggle('active', index===currentImageIndex); });
+            titleOverlaySpan.textContent = imageTitles[currentImageIndex];
+        }
+
+        function nextImageAuto() {
+            currentImageIndex = (currentImageIndex+1)%totalImages;
+            updateCarousel();
+        }
+
+        window.addEventListener('load', ()=>{
+            updateCarousel();
+            setInterval(nextImageAuto, transitionInterval);
+        });
+    </script>
+
+    <!-- Language Toggle Script -->
+    <script>
+        const textContent = {
+            en: {
+                headline: "Your Harvest Is Rotting Faster Than You Think — One Tap Can Save It!",
+                subheading: "HarvestGuard helps reduce food loss, improve storage decisions, and safeguard seasonal harvests.",
+                "problem-title":"The Problem: Crop Loss in Bangladesh",
+                "problem-p1":"In Bangladesh, farmers work hard, yet up to 35% of crops are lost annually due to pests, diseases, moisture, and poor storage.",
+                "problem-p2":"For every 10 sacks harvested, 3 are lost before reaching the market, affecting income and livelihoods.",
+                "problem-p3":"Major causes include moisture (40%), pests (30%), storage issues (20%), and diseases (10%).",
+                "problem-p4":"Many losses could be prevented with timely information and guidance on drying, pest control, and storage.",
+                "problem-p5":"Financially, farmers lose 15,000–30,000 BDT per season, and nationally, millions of tons of crops go to waste.",
+                "problem-p6":"Food insecurity rises because 1 in 3 crops never reaches consumers, impacting families and communities.",
+                "problem-p7":"HarvestGuard provides early warnings, crop monitoring, AI health scanning, and Bangla advisories.",
+                "problem-p8":"With it, farmers can reduce loss to 10–15%, protect income, and ensure a more productive harvest.",
+                "advantage-title":"The HarvestGuard Advantage: Secure Your Future",
+                "advantage-p1":"Data Warning: We continuously monitor climate factors, storage conditions, and spoilage indicators using predictive analytics. Our system alerts you the moment a risk factor emerges, giving you the lead time you need to act.",
+                "advantage-p2":"Action: HarvestGuard doesn't just warn you; it provides clear, step-by-step mitigation plans. From adjusting ventilation to prioritizing stock movement, our AI-driven recommendations are your toolkit for loss prevention.",
+                "advantage-p3":"Save food and Money: By transforming raw, complex data into actionable warnings and precise actions, we ensure less product waste, longer shelf life, and significantly higher profit margins on every seasonal harvest."
+            },
+            bn: {
+                headline: "আপনার ফসল দ্রুত নষ্ট হচ্ছে — একটি ট্যাপে এটি রক্ষা করুন!",
+                subheading: "HarvestGuard খাদ্য ক্ষয় কমাতে, সংরক্ষণ সিদ্ধান্ত উন্নত করতে এবং মৌসুমী ফসল রক্ষা করতে সাহায্য করে।",
+                "problem-title":"সমস্যা: বাংলাদেশের ফসলের ক্ষয়",
+                "problem-p1":"বাংলাদেশে কৃষকরা কঠোর পরিশ্রম করেন, তবে কীটপতঙ্গ, রোগ, আর্দ্রতা এবং খারাপ সংরক্ষণের কারণে বছরে ৩৫% পর্যন্ত ফসল হারায়।",
+                "problem-p2":"প্রতি ১০টি স্যাক ফসলের মধ্যে ৩টি বাজারে পৌঁছানোর আগে নষ্ট হয়, যা আয় এবং জীবিকাকে প্রভাবিত করে।",
+                "problem-p3":"মূল কারণগুলির মধ্যে রয়েছে আর্দ্রতা (৪০%), কীটপতঙ্গ (৩০%), সংরক্ষণ সমস্যা (২০%) এবং রোগ (১০%)।",
+                "problem-p4":"সময়মতো তথ্য এবং শুকানো, কীট নিয়ন্ত্রণ এবং সংরক্ষণ নির্দেশনার মাধ্যমে অনেক ক্ষয় প্রতিরোধ করা যায়।",
+                "problem-p5":"আর্থিকভাবে, কৃষকরা প্রতি মৌসুমে ১৫,০০০–৩০,০০০ BDT হারান, এবং জাতীয়ভাবে, মিলিয়ন টনের ফসল নষ্ট হয়।",
+                "problem-p6":"খাদ্য নিরাপত্তা বৃদ্ধি পায় কারণ ৩টির মধ্যে ১ ফসল ভোক্তাদের কাছে পৌঁছায় না, যা পরিবার এবং সম্প্রদায়কে প্রভাবিত করে।",
+                "problem-p7":"HarvestGuard প্রাথমিক সতর্কতা, ফসল পর্যবেক্ষণ, AI স্বাস্থ্য স্ক্যানিং এবং বাংলায় পরামর্শ প্রদান করে।",
+                "problem-p8":"এর মাধ্যমে কৃষকরা ক্ষয় ১০–১৫% পর্যন্ত কমাতে পারেন, আয় রক্ষা করতে পারেন এবং আরও উর্বর ফসল নিশ্চিত করতে পারেন।",
+                "advantage-title":"HarvestGuard এর সুবিধা: আপনার ভবিষ্যত নিরাপদ করুন",
+                "advantage-p1":"ডেটা সতর্কতা: আমরা প্রেডিক্টিভ অ্যানালিটিক্স ব্যবহার করে জলবায়ু, সংরক্ষণ শর্ত এবং নষ্ট হওয়ার সূচকগুলি নিয়মিত পর্যবেক্ষণ করি। আমাদের সিস্টেম ঝুঁকির ফ্যাক্টর উদ্ভূত হওয়ার মুহূর্তে আপনাকে সতর্ক করে, যাতে আপনি সময়মতো ব্যবস্থা নিতে পারেন।",
+                "advantage-p2":"কর্ম: HarvestGuard কেবল সতর্ক করে না; এটি স্পষ্ট, ধাপে ধাপে প্রশমন পরিকল্পনা দেয়। ভেন্টিলেশন সমন্বয় থেকে স্টক স্থানান্তর অগ্রাধিকার পর্যন্ত, আমাদের AI-চালিত সুপারিশগুলি আপনার ক্ষয় প্রতিরোধের সরঞ্জাম।",
+                "advantage-p3":"খাদ্য এবং অর্থ সংরক্ষণ: কাঁচা, জটিল ডেটাকে কার্যকর সতর্কতা এবং সুনির্দিষ্ট কর্মে রূপান্তর করে, আমরা কম পণ্য নষ্ট নিশ্চিত করি, বেশি সময় পর্যন্ত সংরক্ষণ করি এবং প্রতিটি মৌসুমী ফসলের লাভ বৃদ্ধি করি।"
+            }
+        };
+
+        function switchLanguage(lang){
+            for(const id in textContent[lang]){
+                const el = document.getElementById(id);
+                if(el) el.textContent = textContent[lang][id];
+            }
+        }
+
+        document.getElementById('bn-btn').addEventListener('click', e=>{ e.preventDefault(); switchLanguage('bn'); });
+        document.getElementById('en-btn').addEventListener('click', e=>{ e.preventDefault(); switchLanguage('en'); });
+    </script>
+
+</body>
+</html>

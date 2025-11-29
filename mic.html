@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>কৃষক সহায়ক</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Set Firebase logging level to Debug
+        setLogLevel('Debug');
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db, auth, userId;
+
+        /**
+         * Initializes Firebase and authenticates the user.
+         */
+        async function initializeFirebase() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authenticate the user
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                userId = auth.currentUser?.uid || crypto.randomUUID();
+                
+                console.log("Firebase Initialized. User ID:", userId);
+
+                // Example usage: Store a simple flag to show Firebase is working
+                const userRef = doc(db, `artifacts/${appId}/users/${userId}/app_metadata`, 'init_status');
+                await setDoc(userRef, { last_active: new Date().toISOString() });
+
+            } catch (error) {
+                console.error("Firebase Initialization or Authentication Failed:", error);
+                // Non-fatal: the voice functionality can still run without persistence
+            }
+        }
+
+        // Call initialization on script load
+        initializeFirebase();
+
+        // Expose Firebase variables globally for event listeners to use (if needed later)
+        window.db = db;
+        window.auth = auth;
+        window.userId = userId;
+    </script>
+    <style>
+        /* Custom styles for a clean, farm-themed interface */
+        @import url('https://fonts.googleapis.com/css2?family=Tiro+Bangla:wght@400;700&display=swap');
+        
+        :root {
+            --primary-green: #38a169; /* Tailwind green-600 */
+            --light-green: #d1fae5;  /* Tailwind green-100 */
+            --dark-bg: #f9f9f9;
+        }
+
+        body {
+            font-family: 'Tiro Bangla', sans-serif;
+            background-color: #f0fdf4; /* Green-50 for a fresh, earthy feel */
+        }
+        
+        .chat-container {
+            height: 70vh; /* Responsive height */
+            min-height: 300px;
+        }
+
+        .user-message {
+            background-color: var(--primary-green);
+            color: white;
+            border-bottom-right-radius: 0;
+            max-width: 85%;
+        }
+
+        .ai-message {
+            background-color: #ffffff;
+            color: #1f2937;
+            border: 1px solid #e5e7eb;
+            border-bottom-left-radius: 0;
+            max-width: 85%;
+        }
+
+        .mic-button {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .mic-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .mic-button.listening {
+            animation: pulse-ring 1s infinite;
+            background-color: #ef4444; /* Red for recording */
+            box-shadow: 0 0 0 0.5rem rgba(239, 68, 68, 0.3);
+        }
+
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex justify-center items-start min-h-screen">
+
+    <div id="app" class="w-full max-w-xl bg-white shadow-2xl rounded-xl p-4 md:p-6 flex flex-col transition-all duration-300">
+        
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">কৃষক সহায়ক</h1>
+            <p class="text-sm text-gray-500 mt-1">আপনার কৃষি সংক্রান্ত প্রশ্ন বাংলায় করুন।</p>
+            <div id="status-message" class="mt-2 text-sm font-semibold text-gray-600 h-6">কথা বলার জন্য মাইক্রোফোন চাপুন</div>
+        </header>
+
+        <!-- Chat History -->
+        <div id="chat-history" class="chat-container border border-gray-200 rounded-lg p-3 sm:p-4 overflow-y-auto mb-6 bg-gray-50/70">
+            <!-- Initial Greeting -->
+            <div class="flex justify-start mb-4">
+                <div class="ai-message p-3 rounded-lg rounded-bl-none shadow-md">
+                   স্বাগতম। আমি আপনার কৃষি সহায়ক। আবহাওয়া, ফসল বা গুদামজাতকরণ নিয়ে আপনার প্রশ্ন থাকলে জিজ্ঞাসা করতে পারেন।
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area (Voice/Text) -->
+        <div class="flex flex-col items-center space-y-4">
+            <!-- Microphone Button -->
+            <button id="mic-btn" class="mic-button bg-green-600 text-white w-20 h-20 rounded-full flex items-center justify-center shadow-lg focus:outline-none ring-4 ring-green-300/50" aria-label="Start Voice Command">
+                <!-- SVG Microphone Icon (Lucide Icon for modern feel) -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mic">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+            </button>
+            
+            <!-- Text Input (Fallback/Alternative) -->
+            <div class="w-full flex space-x-2">
+                <input type="text" id="text-input" placeholder="এখানে বাংলায় লিখে প্রশ্ন করুন..." class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 transition duration-150">
+                <button id="send-btn" class="bg-gray-200 text-gray-700 p-3 rounded-lg hover:bg-green-500 hover:text-white transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-send">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 15 2 11 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="error-box" class="mt-4 p-3 bg-red-100 text-red-700 border border-red-300 rounded-lg hidden" role="alert">
+            <p class="font-bold">ভুল: <span id="error-message"></span></p>
+        </div>
+
+    </div>
+
+    <script>
+        const micBtn = document.getElementById('mic-btn');
+        const chatHistory = document.getElementById('chat-history');
+        const statusMessage = document.getElementById('status-message');
+        const textInput = document.getElementById('text-input');
+        const sendBtn = document.getElementById('send-btn');
+        const errorBox = document.getElementById('error-box');
+        const errorMessageSpan = document.getElementById('error-message');
+        
+        // --- Web Speech API Setup ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const SpeechSynthesis = window.speechSynthesis;
+        
+        let recognition = null;
+        let isListening = false;
+        
+        // Check for API support
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'bn-BD'; // Bangla (Bangladesh)
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            
+            // --- Recognition Event Handlers ---
+            recognition.onstart = () => {
+                isListening = true;
+                micBtn.classList.add('listening');
+                statusMessage.textContent = 'শুনছি... কথা বলুন';
+                errorBox.classList.add('hidden');
+                console.log("Recognition started.");
+            };
+            
+            recognition.onend = () => {
+                isListening = false;
+                micBtn.classList.remove('listening');
+                statusMessage.textContent = 'কথা বলার জন্য মাইক্রোফোন চাপুন';
+                console.log("Recognition ended.");
+            };
+            
+            recognition.onerror = (event) => {
+                isListening = false;
+                micBtn.classList.remove('listening');
+                statusMessage.textContent = 'কথা বলার জন্য মাইক্রোফোন চাপুন';
+                const error = `ভয়েস ত্রুটি: ${event.error}`;
+                console.error(error);
+                displayError("ভয়েস চিনতে পারিনি। অনুগ্রহ করে আবার চেষ্টা করুন বা লিখে প্রশ্ন করুন।");
+            };
+            
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                console.log("Recognized text:", transcript);
+                handleUserInput(transcript, 'voice');
+            };
+
+            micBtn.addEventListener('click', () => {
+                if (isListening) {
+                    recognition.stop();
+                } else {
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        console.error("Error starting recognition:", e);
+                        displayError("মাইক্রোফোন শুরু করা যায়নি। অনুমতি পরীক্ষা করুন বা অন্য ইনপুট ব্যবহার করুন।");
+                    }
+                }
+            });
+
+        } else {
+            // Fallback for browsers that don't support the Web Speech API
+            micBtn.disabled = true;
+            micBtn.classList.remove('bg-green-600', 'ring-green-300/50');
+            micBtn.classList.add('bg-gray-400', 'ring-gray-300');
+            statusMessage.textContent = 'ভয়েস সমর্থন নেই। অনুগ্রহ করে লিখে প্রশ্ন করুন।';
+            displayError("আপনার ব্রাউজার ভয়েস ইনপুট সমর্থন করে না।");
+        }
+
+
+        // --- Message Handling Functions ---
+
+        /**
+         * Adds a message to the chat history UI and scrolls to the bottom.
+         * @param {string} text - The content of the message.
+         * @param {string} sender - 'user' or 'ai'.
+         */
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex mb-4 ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.textContent = text;
+            contentDiv.className = `p-3 rounded-lg shadow-md transition-all duration-300 ${
+                sender === 'user' 
+                ? 'user-message rounded-br-none' 
+                : 'ai-message rounded-bl-none'
+            }`;
+
+            messageDiv.appendChild(contentDiv);
+            chatHistory.appendChild(messageDiv);
+            
+            // Scroll to the bottom
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        /**
+         * Converts text to speech using Web Speech Synthesis.
+         * @param {string} text - The Bangla text to speak.
+         */
+        function speakAnswer(text) {
+            if (SpeechSynthesis && text) {
+                // Cancel any ongoing speech
+                SpeechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'bn-BD'; // Set Bangla language
+                
+                // Set voice (optional, depends on available voices)
+                // You can iterate over SpeechSynthesis.getVoices() to find a suitable Bangla voice
+                
+                utterance.onstart = () => {
+                    statusMessage.textContent = 'উত্তর বলছি...';
+                    console.log("Speech started.");
+                };
+                
+                utterance.onend = () => {
+                    statusMessage.textContent = 'কথা বলার জন্য মাইক্রোফোন চাপুন';
+                    console.log("Speech finished.");
+                };
+
+                SpeechSynthesis.speak(utterance);
+            } else {
+                console.log("Speech synthesis not supported or no text provided.");
+            }
+        }
+
+        /**
+         * Displays a temporary error message in the UI.
+         * @param {string} message - The error message.
+         */
+        function displayError(message) {
+            errorMessageSpan.textContent = message;
+            errorBox.classList.remove('hidden');
+            setTimeout(() => {
+                errorBox.classList.add('hidden');
+            }, 8000);
+        }
+
+
+        // --- Core Q&A Logic ---
+
+        const QA_DATABASE = [
+            { 
+                keywords: ['আবহাওয়া', 'বৃষ্টি', 'তাপমাত্রা', 'weather'], 
+                answer: 'আজকে র আবহাওয়া মেঘলা থাকতে পারে। দুপুরের পরে হালকা বৃষ্টির সম্ভাবনা আছে। আপনার মাঠে যাওয়ার আগে ছাতা নিয়ে যান।' 
+            },
+            { 
+                keywords: ['ধানের', 'ফসল', 'অবস্থা', 'crop status', 'ধানের অবস্থা'], 
+                answer: 'আপনার ধানের বর্তমান অবস্থা অনুযায়ী, এই সময়ে ফসলে পোকামাকড়ের আক্রমণ হতে পারে। প্রতিদিন সকালে একবার করে মাঠ পরিদর্শন করুন এবং কোনো রোগ দেখলে দ্রুত কৃষি কর্মকর্তার সাথে যোগাযোগ করুন।' 
+            },
+            { 
+                keywords: ['গুদাম', 'সংরক্ষণ', 'storage', 'কী করব'], 
+                answer: 'গুদামজাত করার আগে ফসলকে ভালোভাবে শুকিয়ে নিন যাতে আর্দ্রতা ১৫ শতাংশের নিচে থাকে। গুদামে ইঁদুর এবং পোকামাকড়ের জন্য ফাঁদ ব্যবহার করুন। গুদামটি যেন ঠাণ্ডা ও শুষ্ক থাকে।' 
+            },
+            { 
+                keywords: ['কবে কাটব', 'কাটার', 'harvest'], 
+                answer: 'আপনার ধান কাটতে আর ৫-৭ দিন সময় লাগতে পারে। ফসল পেকে গেলে দ্রুত কাটুন, নাহলে শস্যদানা ঝরে যেতে পারে। কাটার সময় সকালে বা বিকালে ঠাণ্ডা আবহাওয়া বেছে নিন।' 
+            },
+            { 
+                keywords: ['সার', 'fertilizer', 'দেবো', 'কখন দেব'], 
+                answer: 'যদি আপনি দ্বিতীয় কিস্তি সার না দিয়ে থাকেন, তবে দ্রুত তা প্রয়োগ করুন। সারের পরিমাণ জানার জন্য আপনার জমির আয়তন এবং মাটি পরীক্ষা রিপোর্ট দিন।' 
+            },
+            { 
+                keywords: ['বীজ', 'বীজতলা', 'seed', 'চারা'], 
+                answer: 'বীজতলার চারা রোপণের জন্য প্রস্তুত। আজই মাঠে রোপণ শুরু করতে পারেন। রোপণের আগে জমি ভালোভাবে প্রস্তুত করে নিন।' 
+            }
+        ];
+
+        /**
+         * Determines the AI's response based on the user's query.
+         * @param {string} query - The recognized or typed user text (in Bangla).
+         * @returns {string} The appropriate Bangla answer.
+         */
+        function getAIResponse(query) {
+            const normalizedQuery = query.toLowerCase().replace(/ /g, ''); // Remove spaces for better matching
+            
+            for (const item of QA_DATABASE) {
+                // Check if the query contains any of the keywords
+                if (item.keywords.some(keyword => normalizedQuery.includes(keyword.replace(/ /g, '')))) {
+                    return item.answer;
+                }
+            }
+            
+            // Default response if no match is found
+            return 'দুঃখিত, আমি আপনার প্রশ্নটি ঠিক বুঝতে পারিনি। আপনি কি অন্যভাবে জিজ্ঞেস করতে পারেন?';
+        }
+
+        /**
+         * Main handler for all user input (voice or text).
+         * @param {string} query - The user's question.
+         * @param {string} type - 'voice' or 'text'.
+         */
+        function handleUserInput(query, type) {
+            if (!query.trim()) {
+                if (type === 'voice') {
+                    displayError("কোনো কথা শোনা যায়নি।");
+                }
+                return;
+            }
+
+            // 1. Display user query
+            addMessage(query, 'user');
+
+            // 2. Get AI response
+            const aiAnswer = getAIResponse(query);
+            
+            // 3. Display AI response
+            addMessage(aiAnswer, 'ai');
+
+            // 4. Speak the answer
+            speakAnswer(aiAnswer);
+            
+            // Clear input for text entry
+            if (type === 'text') {
+                textInput.value = '';
+            }
+        }
+
+
+        // --- Text Input / Fallback Handler ---
+
+        sendBtn.addEventListener('click', () => {
+            const query = textInput.value;
+            if (query) {
+                handleUserInput(query, 'text');
+            }
+        });
+
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const query = textInput.value;
+                if (query) {
+                    handleUserInput(query, 'text');
+                }
+            }
+        });
+
+        // Initialize voices for synthesis on window load
+        window.onload = () => {
+             // Force load voices immediately
+            if (SpeechSynthesis.onvoiceschanged !== undefined) {
+                SpeechSynthesis.onvoiceschanged = () => {
+                    console.log("SpeechSynthesis voices loaded.");
+                };
+            }
+        };
+
+    </script>
+</body>
+</html>

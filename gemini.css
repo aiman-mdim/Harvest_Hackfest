@@ -1,0 +1,24 @@
+/*
+ * NOTE: Tailwind CSS handles most of the styling in index.html.
+ * This file contains the minimal custom CSS needed for layout.
+ */
+
+.bangla-text {
+    /* Improve readability of Bangla font */
+    line-height: 1.8;
+    white-space: pre-wrap; /* Preserve new lines/formatting from the API response */
+}
+
+/* Custom spin animation for loading indicator */
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}

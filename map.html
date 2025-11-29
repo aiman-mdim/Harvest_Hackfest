@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>স্থানীয় ঝুঁকি মানচিত্র</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Set font to Inter for general UI and ensure map container takes full height */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        #map {
+            flex-grow: 1;
+            /* Make sure the map container has a defined height */
+            height: 100%;
+            width: 100%;
+        }
+        /* Leaflet CSS */
+        @import url('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+
+        /* Custom marker styling for the risk pins */
+        .risk-pin {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .risk-pin:hover {
+            transform: scale(1.1);
+        }
+
+        /* Color definitions */
+        .pin-low { background-color: #10B981; } /* Green */
+        .pin-medium { background-color: #F59E0B; } /* Amber/Orange */
+        .pin-high { background-color: #EF4444; } /* Red */
+        .pin-farmer { background-color: #3B82F6; } /* Blue (Distinct) */
+        
+        /* Custom Pop-up Styling for better readability in Bangla */
+        .leaflet-popup-content-wrapper {
+            border-radius: 0.5rem;
+            padding: 0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .leaflet-popup-content {
+            padding: 1rem;
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        .bangla-popup h3 {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            border-bottom: 2px solid;
+            padding-bottom: 0.25rem;
+        }
+    </style>
+    <!-- Leaflet JS CDN -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Header Section -->
+    <header class="p-4 bg-white shadow-lg z-10">
+        <h1 class="text-xl font-bold text-gray-800 text-center sm:text-2xl">স্থানীয় কৃষি ঝুঁকি মানচিত্র</h1>
+        <p class="text-sm text-gray-500 text-center">এলাকার ফসল ঝুঁকিসমূহ সম্পর্কে সচেতন হোন। (গাজীপুর, বাংলাদেশ)</p>
+        <!-- Legend -->
+        <div class="mt-2 flex justify-center space-x-4 text-xs font-semibold">
+            <span class="flex items-center">
+                <span class="risk-pin pin-farmer w-3 h-3 text-[0px] mr-1"></span>
+                আপনার অবস্থান
+            </span>
+            <span class="flex items-center">
+                <span class="risk-pin pin-low w-3 h-3 text-[0px] mr-1"></span>
+                কম ঝুঁকি
+            </span>
+            <span class="flex items-center">
+                <span class="risk-pin pin-medium w-3 h-3 text-[0px] mr-1"></span>
+                মধ্যম ঝুঁকি
+            </span>
+            <span class="flex items-center">
+                <span class="risk-pin pin-high w-3 h-3 text-[0px] mr-1"></span>
+                উচ্চ ঝুঁকি
+            </span>
+        </div>
+    </header>
+
+    <!-- Map Container -->
+    <main id="map" class="z-0"></main>
+
+    <script>
+        // --- 1. CONFIGURATION AND DATA ---
+
+        // Mock District Center (Gazipur, Bangladesh)
+        const DISTRICT_CENTER = [24.0028, 90.4292];
+        const INITIAL_ZOOM = 13;
+
+        // Farmer's Mock Location (Blue Pin)
+        const FARMER_LOCATION = [24.0150, 90.4350];
+
+        // Bangla translations for popups
+        const BANGLA = {
+            CROP_TYPE: "সাধারণ ফসল",
+            RISK_LEVEL: "বর্তমান ঝুঁকি",
+            LAST_UPDATE: "সর্বশেষ আপডেট",
+            RISKS: {
+                Low: "কম ঝুঁকি",
+                Medium: "মধ্যম ঝুঁকি",
+                High: "উচ্চ ঝুঁকি"
+            },
+            CROPS: ["ধান", "পাট", "সবজি", "সরিষা", "আলু", "গম"],
+            UPDATES: ["১ ঘণ্টা আগে", "আজ সকালে", "গতকাল", "২ দিন আগে"]
+        };
+
+        // Function to generate random coordinates near the center
+        function generateMockCoordinate(center, range) {
+            return [
+                center[0] + (Math.random() - 0.5) * range,
+                center[1] + (Math.random() - 0.5) * range
+            ];
+        }
+
+        // Generate Mock Neighbor Data (15 points)
+        const mockNeighborData = [];
+        const riskLevels = ['Low', 'Medium', 'Medium', 'High', 'Low'];
+        const numNeighbors = 15;
+        const coordRange = 0.04; // Spread within the district
+
+        for (let i = 0; i < numNeighbors; i++) {
+            const risk = riskLevels[Math.floor(Math.random() * riskLevels.length)];
+            const crop = BANGLA.CROPS[Math.floor(Math.random() * BANGLA.CROPS.length)];
+            const updateTime = BANGLA.UPDATES[Math.floor(Math.random() * BANGLA.UPDATES.length)];
+
+            mockNeighborData.push({
+                coords: generateMockCoordinate(DISTRICT_CENTER, coordRange),
+                risk: risk,
+                cropType: crop,
+                lastUpdate: updateTime
+            });
+        }
+
+
+        // --- 2. MAP INITIALIZATION ---
+
+        // Initialize the map and set its view to the district center
+        const map = L.map('map').setView(DISTRICT_CENTER, INITIAL_ZOOM);
+
+        // Add a tile layer (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 18,
+        }).addTo(map);
+
+
+        // --- 3. MARKER FUNCTIONS ---
+
+        // Function to create a custom HTML marker icon based on risk level
+        function createRiskIcon(risk, isFarmer = false) {
+            let className;
+            let label = "";
+
+            if (isFarmer) {
+                className = 'pin-farmer';
+                // Use a simple home icon or initial for the farmer
+                label = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>';
+            } else {
+                switch (risk) {
+                    case 'Low':
+                        className = 'pin-low';
+                        label = 'L'; // Placeholder letter or icon
+                        break;
+                    case 'Medium':
+                        className = 'pin-medium';
+                        label = 'M';
+                        break;
+                    case 'High':
+                        className = 'pin-high';
+                        label = 'H';
+                        break;
+                    default:
+                        className = 'pin-low';
+                        label = 'L';
+                }
+            }
+
+            return L.divIcon({
+                className: `risk-pin ${className}`,
+                html: label,
+                iconSize: [30, 30],
+                iconAnchor: [15, 30], // Anchor at the bottom center of the circle
+                popupAnchor: [0, -25] // Adjust popup position
+            });
+        }
+
+        // Function to create the HTML content for the Bangla popup
+        function createBanglaPopupContent(data) {
+            const riskInBangla = BANGLA.RISKS[data.risk];
+            let riskColor = '';
+            switch (data.risk) {
+                case 'Low': riskColor = 'text-green-600'; break;
+                case 'Medium': riskColor = 'text-yellow-600'; break;
+                case 'High': riskColor = 'text-red-600'; break;
+            }
+
+            return `
+                <div class="bangla-popup text-gray-800">
+                    <h3 class="text-lg text-gray-700 border-gray-200">আশেপাশের খামার</h3>
+                    <p class="mt-2">
+                        <span class="font-bold">${BANGLA.CROP_TYPE}:</span> ${data.cropType}
+                    </p>
+                    <p>
+                        <span class="font-bold">${BANGLA.RISK_LEVEL}:</span> <span class="font-extrabold ${riskColor}">${riskInBangla}</span>
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <span class="font-semibold">${BANGLA.LAST_UPDATE}:</span> ${data.lastUpdate}
+                    </p>
+                    <p class="text-xs italic text-gray-400 mt-2">(এই তথ্য আপনার পরিবেশের ঝুঁকি সচেতনতা বাড়ানোর জন্য বেনামে প্রদর্শিত হয়)</p>
+                </div>
+            `;
+        }
+
+        // --- 4. PLOTTING MARKERS ---
+
+        // A. Plot the Farmer's Location (Distinct Blue Pin)
+        L.marker(FARMER_LOCATION, {
+            icon: createRiskIcon(null, true),
+            title: "আপনার অবস্থান"
+        }).addTo(map)
+          .bindPopup(`
+            <div class="p-2 text-center text-blue-600 font-bold">
+                এটি আপনার খামার
+            </div>
+          `);
+
+        // B. Plot Neighbor Locations (Color-coded Pins with Bangla Pop-ups)
+        mockNeighborData.forEach(neighbor => {
+            const riskIcon = createRiskIcon(neighbor.risk, false);
+            const popupContent = createBanglaPopupContent(neighbor);
+
+            L.marker(neighbor.coords, {
+                icon: riskIcon,
+                title: BANGLA.RISKS[neighbor.risk] // Use Bangla for title tooltip
+            })
+            .addTo(map)
+            .bindPopup(popupContent, {
+                closeButton: true,
+                autoClose: true
+            });
+        });
+
+    </script>
+</body>
+</html>

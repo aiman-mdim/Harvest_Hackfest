@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌾 Farmer Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css"> 
+</head>
+<body>
+
+    <div id="dashboard-container">
+        
+        <header id="top-header">
+            <nav id="header-nav-right">
+                <button id="btn-achievement" aria-label="Achievements">
+                    <span class="icon">🏆</span>
+                    <span class="label">Achievement</span>
+                </button>
+                
+                <button id="btn-notification" aria-label="Notifications">
+                    <span class="icon">🔔</span>
+                    <span class="badge">3</span> 
+                </button>
+                
+                <button id="btn-logout" aria-label="Logout">
+                    <span class="icon">🚪</span>
+                    <span class="label">Logout</span>
+                </button>
+            </nav>
+        </header>
+
+        <aside id="sidebar-nav">
+            <nav>
+                <ul>
+                    <li><button id="btn-crop-registration" data-view="view-crop-registration" class="active" aria-current="page" data-tooltip="Crop Registration">
+                        <span class="icon">👤</span> 
+                    </button></li>
+                    
+                    <li><button id="btn-my-fields" data-view="view-my-fields" data-tooltip="My Crop Batches">
+                        <span class="icon">🗓️</span> 
+                    </button></li>
+                    
+                    <li><button id="btn-edit-profile-view" data-view="view-edit-profile" data-tooltip="Edit Profile">
+                        <span class="icon">✏️</span>
+                    </button></li>
+                    
+                    <li><button id="btn-scan-crop" data-view="view-scan-crop" data-tooltip="Scan Your Crop">
+                        <span class="icon">🔍</span>
+                    </button></li>
+                    
+                    <li><button id="btn-weather-update" data-view="view-weather-update" data-tooltip="Weather Update">
+                        <span class="icon">☁️</span>
+                    </button></li>
+                   <li class="sidebar-item"><button>
+    <a href="map.html" data-tooltip="Map Analysis" 
+       class="sidebar-button" 
+       aria-label="Map Analysis">
+        <span class="icon">🗺️</span>
+    </a></button>
+</li>
+
+ <li class="sidebar-item"><button>
+    <a href="gemini.html" data-tooltip="Disease Diagnosis" 
+       class="sidebar-button" 
+       aria-label="Disease Diagnosis">
+        <span class="icon">🦠</span>
+    </a></button>
+</li>
+<li class="sidebar-item"><button>
+    <a href="mic.html" data-tooltip="Disease Diagnosis" 
+       class="sidebar-button" 
+       aria-label="Disease Diagnosis">
+        <span class="icon">🎙️</span>
+    </a></button>
+</li>
+
+                    <!-- <li><button id="btn-weather-update" data-view="view-weather-update" data-tooltip="Weather Update"> -->
+                        <!-- <span class="icon">🦠</span> -->
+                    <!-- </button></li> -->
+                    <!-- </button></li> -->
+                    <!-- <li><button id="btn-weather-update" data-view="view-weather-update" data-tooltip="Weather Update">
+                        <span class="icon">🎙️</span>
+                    </button></li> -->
+                    
+                </ul>
+            </nav>
+        </aside>
+
+        <main id="main-content-area">
+            
+            
+            <section id="view-crop-registration" class="dashboard-view active">
+                <h2>🌾 ফসলের ব্যাচ নিবন্ধন (Crop Batch Registration )</h2>
+                <p><b>নতুন ফসলের ব্যাচ নিবন্ধন করুন </b></br>
+                    Register a new harvested batch of crops.</p>
+
+                <form id="form-crop-registration">
+                    
+                    <fieldset>
+                        <legend>Batch Details</legend>
+                        
+                        <label for="crop-type">Crop Type:</label>
+                        <select id="crop-type" name="crop-type" required>
+                            <option value="">Select Crop Type</option>
+                        </select>
+
+                        <label for="estimated-weight">Estimated Weight (kg):</label>
+                        <input type="number" id="estimated-weight" name="estimated-weight" min="1" required>
+
+                        <label for="harvest-date">Harvest Date:</label>
+                        <input type="date" id="harvest-date" name="harvest-date" required>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Storage Location</legend>
+                        
+                        <label for="storage-division">Division:</label>
+                        <select id="storage-division" name="storage-division" required>
+                            <option value="">Select Division</option>
+                        </select>
+
+                        <label for="storage-district">District:</label>
+                        <select id="storage-district" name="storage-district" required disabled>
+                            <option value="">Select District</option>
+                        </select>
+                        
+                        <label for="storage-type">Storage Type:</label>
+                        <select id="storage-type" name="storage-type" required>
+                            <option value="">Select Storage Type</option>
+                        </select>
+                    </fieldset>
+
+                    <button type="submit">Register Crop Batch</button>
+                </form>
+            </section>
+            
+            <section id="view-my-fields" class="dashboard-view hidden">
+                <h2>📅 আমার ফসলের ব্যাচসমূহ (My Crop Batches)</h2>
+                <p>Overview of all registered crops and storage details.</p>
+                
+                <div id="fields-list">
+                    <p class="placeholder-text">কোনো ফসল নিবন্ধিত নেই। নতুন ফসল যোগ করতে "Crop Registration" এ যান।</p>
+                </div>
+            </section>
+
+            <section id="view-edit-profile" class="dashboard-view hidden"> 
+    <h2><i class="fa-solid fa-user-circle me-2"></i> Edit Profile</h2>
+    <form id="form-edit-profile">
+        
+        <label for="edit-name">Full Name</label>
+        <input type="text" id="edit-name" value="[Current Name]" required>
+        
+        <label for="edit-phone">Phone Number</label>
+        <input type="tel" id="edit-phone" value="[Current Phone]" required>
+        
+        <label for="edit-division">Location (Division)</label>
+        <select id="edit-division" required>
+            <option value="">-- Select Division --</option>
+        </select>
+
+        <label for="edit-district">Location (District)</label>
+        <select id="edit-district" required disabled>
+            <option value="">-- Select District --</option>
+        </select>
+        
+        <button type="submit">Save Changes</button>
+    </form>
+</section>
+
+            <section id="view-scan-crop" class="dashboard-view hidden">
+                <h2>🔍 Scan Your Crop</h2>
+                <p>Choose an option to assess your crop's status.</p>
+                
+                <div class="option-selection">
+                    <button id="option-camera">
+                        <span class="icon">📸</span>
+                        <span class="label">Allow Camera to Scan</span>
+                    </button>
+                    
+                    <button id="option-form">
+                        <span class="icon">📝</span>
+                        <span class="label">Fill Form for Status</span>
+                    </button>
+                </div>
+                
+                <div id="crop-status-form-container" class="hidden">
+                </div>
+            </section>
+
+            <section id="view-weather-update" class="dashboard-view hidden">
+                <h2>☁️ আবহাওয়ার পূর্বাভাস (Weather Update)</h2>
+                <p>Current weather status for your given location to help save your crop.</p>
+                
+                <div id="weather-location">Loading Location...</div>
+
+                <div id="weather-display" class="grid-5-cols">
+                    <p>Loading weather data...</p>
+                </div>
+
+                <div id="advisory-section">
+                    <h3>🚨 কৃষকের জন্য জরুরি পরামর্শ (Urgent Farmer Advisory)</h3>
+                    <p id="advisory-text">উপদেশ লোড হচ্ছে...</p>
+                </div>
+            </section>
+            
+        </main>
+        
+        <div id="logout-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3>Do you want to log out?</h3>
+                <button id="confirm-logout-yes">Yes</button>
+                <button id="confirm-logout-no">No</button>
+            </div>
+        </div>
+
+    </div>
+
+   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+<script src="ai_scanner.js"></script> 
+
+<script src="dashboard.js"></script> 
+</body>
+
+</body>
+</html>

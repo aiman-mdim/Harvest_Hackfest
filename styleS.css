@@ -1,0 +1,139 @@
+/* Reset and base styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+/* Body and background styling */
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+
+  /* Full white background */
+  background-color:#848f86;
+}
+
+/* Wrapper (login form container) */
+.wrapper {
+  width: 420px;
+  background: #f0fff4; /* Light greenish-white background */
+  border: 1px solid #c8e6c9; /* Soft green border */
+  color: #333;
+  border-radius: 12px;
+  padding: 30px 40px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08); /* Soft greenish shadow */
+}
+
+.wrapper h1 {
+  font-size: 36px;
+  text-align: center;
+}
+
+/* Input box container */
+.wrapper .input-box {
+  position: relative;
+  width: 100%;
+  height: 50px;
+  margin: 5px 0;
+}
+
+.input-box input {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  border: 2px solid #b2dfdb; /* Light teal-green border */
+  border-radius: 40px;
+  font-size: 16px;
+  color: #333;
+  padding: 20px 45px 20px 20px;
+  transition: border-color 0.3s ease;
+}
+
+.input-box input:focus {
+  border-color: #2e7d32; /* Deep green focus */
+}
+
+.input-box input::placeholder {
+  color: #999;
+}
+
+/* Icon positioning */
+.input-box i {
+  position: absolute;
+  right: 20px;
+  top: 50%; 
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: #8f9a8f; /* Muted green-gray */
+}
+
+/* Remember me and Forgot password section */
+.wrapper .remember-forgot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14.5px;
+  margin: -15px 0 15px;
+}
+
+.remember-forgot label input {
+  accent-color: #2e7d32; /* Green accent */
+  margin-right: 3px;
+}
+
+.remember-forgot a {
+  color: #2e7d32; /* Green link */
+  text-decoration: none;
+}
+
+.remember-forgot a:hover {
+  text-decoration: underline;
+}
+
+/* Login button */
+.wrapper .btn {
+  width: 100%;
+  height: 45px;
+  background: #2e7d32; /* Green button */
+  border: none;
+  outline: none;
+  border-radius: 40px;
+  box-shadow: 0 0 10px rgba(46, 125, 50, 0.2);
+  cursor: pointer;
+  font-size: 16px;
+  color: #fff;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.wrapper .btn:hover {
+  background: #43a047; /* Lighter green */
+  box-shadow: 0 0 15px rgba(67, 160, 71, 0.4);
+}
+
+/* Register link section */
+.wrapper .register-link {
+  font-size: 14.5px;
+  text-align: center;
+  margin: 20px 0 15px;
+}
+
+.register-link p a {
+  color: #2e7d32; /* Green links */
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+
+.register-link p a:hover {
+  text-decoration: underline;
+  color: #1b5e20; /
+}
+.select-box {
+  margin-bottom: 10px; /* adjust value as you like */
+}
